@@ -13,10 +13,12 @@ export function Kpis() {
 
 function Kpi({ label, value, sub, tone, children }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string; children?: ReactNode }) {
   return (
-    <div className="kpi panel">
-      <span className="kpi-label">{label}</span>
+    <div className="kpi">
+      <div className="kpi-top">
+        <span className="kpi-label">{label}</span>
+        {sub !== undefined && <span className={`kpi-sub ${tone ?? ''}`}>{sub}</span>}
+      </div>
       <span className="kpi-value">{value}</span>
-      {sub !== undefined && <span className={`kpi-sub ${tone ?? ''}`}>{sub}</span>}
       {children}
     </div>
   );
@@ -36,10 +38,14 @@ function MetricKpis() {
     const cores = hosts.reduce((a, s) => a + (s.vcpu ?? 0), 0);
     const ramGb = hosts.reduce((a, s) => a + (s.ramGb ?? 0), 0);
     const usedCores = all.reduce((a, s) => a + s.cpu, 0);
+    const up = all.filter((s) => s.status === 'running' || s.status === 'deploying').length;
+    const down = all.filter((s) => s.status === 'error').length;
+    const inactive = Math.max(0, all.length - up - down);
     return {
       total: all.length,
-      up: all.filter((s) => s.status === 'running' || s.status === 'deploying').length,
-      down: all.filter((s) => s.status === 'error').length,
+      up,
+      down,
+      inactive,
       cores,
       usedCores,
       cpu: cores ? usedCores / cores : usedCores,
@@ -69,8 +75,8 @@ function MetricKpis() {
             <small> / {k.total}</small>
           </>
         }
-        sub={k.down ? `${k.down} down` : 'All healthy'}
-        tone={k.down ? 'crit' : 'ok'}
+        sub={k.down ? `${k.down} down` : k.inactive ? `${k.inactive} inactive` : 'All healthy'}
+        tone={k.down ? 'crit' : k.inactive ? 'warn' : 'ok'}
       >
         <Meter value={k.total ? k.up / k.total : 0} health />
       </Kpi>
@@ -82,7 +88,7 @@ function MetricKpis() {
             <small>%</small>
           </>
         }
-        sub={k.cores ? `${k.usedCores.toFixed(2)} / ${k.cores} cores` : 'of one core'}
+        sub={k.cores ? `${k.usedCores.toFixed(2)}/${k.cores} cores` : 'of one core'}
       >
         <Trend values={trends.cpu} />
       </Kpi>
@@ -94,32 +100,32 @@ function MetricKpis() {
             <small>{k.ramGb ? ` / ${k.ramGb} GB` : ' GB'}</small>
           </>
         }
-        sub={k.ramGb ? `${Math.round((k.memGb / k.ramGb) * 100)}% of host` : undefined}
+        sub={k.ramGb ? `${Math.round((k.memGb / k.ramGb) * 100)}%` : undefined}
       >
         <Trend values={trends.mem} />
       </Kpi>
-      <Kpi label="Network" value={rate(k.rx + k.tx)} sub={`↓ ${rate(k.rx)} · ↑ ${rate(k.tx)}`}>
+      <Kpi label="Network" value={rate(k.rx + k.tx)} sub={`↓${rate(k.rx)} ↑${rate(k.tx)}`}>
         <Trend values={trends.net} />
       </Kpi>
       <Kpi
         label="Deploys today"
         value={deploys.today}
-        sub={deploys.active ? `${deploys.active} in progress` : deploys.failed ? `${deploys.failed} failed` : 'No failures'}
+        sub={deploys.active ? `${deploys.active} active` : deploys.failed ? `${deploys.failed} failed` : 'No failures'}
         tone={deploys.active ? 'info' : deploys.failed ? 'warn' : ''}
       />
     </>
   );
 }
 
-/** Tiny live line under a KPI value; scales to its own min/max so movement stays visible. */
+/** Subtle monochrome sparkline under a KPI value. */
 function Trend({ values }: { values: number[] }) {
   if (values.length < 2) return <span className="trend" />;
   const w = 100;
-  const h = 18;
+  const h = 14;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   const span = hi - lo || 1;
-  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - lo) / span) * (h - 4)).toFixed(1)}`);
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 1 - ((v - lo) / span) * (h - 2)).toFixed(1)}`);
   return (
     <svg className="trend" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden>
       <path d={`M${pts.join('L')}L${w},${h}L0,${h}Z`} className="trend-area" />
@@ -128,7 +134,6 @@ function Trend({ values }: { values: number[] }) {
   );
 }
 
-/** Load meters warn when high; `health` meters (share of nodes up) are green. */
 function Meter({ value, health }: { value: number; health?: boolean }) {
   const v = Math.min(1, Math.max(0, value));
   return (

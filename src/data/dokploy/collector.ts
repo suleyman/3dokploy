@@ -62,31 +62,6 @@ const NET_WINDOW_MS = 5 * 60_000;
 
 type NetSample = { at: number; rx: number; tx: number };
 
-/** Id of the node for one container of a service; see `compose()`. */
-export const containerNodeId = (serviceId: string, key: string) => `${serviceId}::${key}`;
-
-/** Swarm tasks are named `app.1.<task id>`; drop the task id so the node survives redeploys. */
-const containerKey = (name: string) => name.replace(/^(.+\.\d+)\.[a-z0-9]{10,}$/, '$1');
-
-/** Main containers first (they take the service id, so deploy carts go there), helpers last. */
-const MAIN = /(^|[-_.])(web|app|api|server|frontend)([-_.]|$)/i;
-const HELPER = /(^|[-_.])(db|postgres|mysql|mariadb|mongo|redis|valkey|broker|backup|cron|worker|vpn|gluetun|egress|edge|proxy)([-_.\d]|$)/i;
-const rank = (key: string) => (MAIN.test(key) ? 0 : HELPER.test(key) ? 2 : 1);
-const byRole = (a: string, b: string) => rank(a) - rank(b) || a.localeCompare(b);
-
-/** A container's node status; a deploy in progress wins while the container itself is fine. */
-function containerStatus(c: ComposeContainer, service: ServiceStatus): ServiceStatus {
-  if (c.state === 'restarting' || c.state === 'dead' || /unhealthy/i.test(c.status)) return 'error';
-  if (c.state !== 'running') return 'idle';
-  return service === 'deploying' ? 'deploying' : 'running';
-}
-
-/** "apps-paperlessngx-rpsc0w-paperless-ngx-db-1" → "paperless-ngx-db"; fixed names stay as they are. */
-function containerLabel(key: string, appName: string) {
-  const short = key.startsWith(appName) ? key.slice(appName.length).replace(/^[-_.]/, '') : key;
-  return short.replace(/[-_]1$/, '') || key;
-}
-
 /**
  * docker stats prints NetIO with three significant digits ("12.1MB"), so a 10 s delta is
  * usually zero. Measure against the newest older sample whose counter actually differs: the
@@ -109,8 +84,6 @@ export class Collector {
   private deploys: MappedDeploy[] = [];
   private details = new Map<string, Details>();
   private metrics = new Map<string, Metric>();
-  /** Container keys per service id (main container first, then by name, so node order is stable). */
-  private containerKeys = new Map<string, string[]>();
   /** Compose stacks' containers by service id, from Dokploy's label match. */
   private composeContainers = new Map<string, ComposeContainer[]>();
   private netHistory = new Map<string, NetSample[]>();
@@ -261,9 +234,6 @@ export class Collector {
       const names = new Set(listed?.map((c) => c.name));
       const own = stats.filter((c) => names.has(c.name) || belongsTo(c.name, svc.appName!));
       this.measure(svc.id, own, now);
-      const keys = (listed ? [...names] : [...new Set(own.map((c) => containerKey(c.name)))]).sort(byRole);
-      this.containerKeys.set(svc.id, keys);
-      for (const key of keys) this.measure(containerNodeId(svc.id, key), own.filter((c) => containerKey(c.name) === key), now);
     }
   }
 
@@ -335,10 +305,11 @@ export class Collector {
       if (d.status === 'success' && at > (lastDeploy.get(d.serviceId) ?? 0)) lastDeploy.set(d.serviceId, at);
     }
 
-    const services: Service[] = s.services.flatMap((svc) => {
+    const services: Service[] = s.services.map((svc) => {
       const det = this.details.get(svc.id);
       const m = this.metrics.get(svc.id);
-      const node: Service = {
+      const listedCount = this.composeContainers.get(svc.id)?.length;
+      return {
         ...svc,
         domain: det?.domain,
         source: det?.source,
@@ -348,33 +319,9 @@ export class Collector {
         memMb: m?.memMb ?? 0,
         cpuHist: m?.hist ?? [],
         net: m ? { rxBps: m.rxBps, txBps: m.txBps } : undefined,
-        containers: m?.containers,
+        containers: m?.containers ?? listedCount,
         lastDeploy: lastDeploy.get(svc.id) ?? null,
       };
-      const keys = this.containerKeys.get(svc.id) ?? [];
-      if (keys.length < 2) return [node];
-      const listed = new Map(this.composeContainers.get(svc.id)?.map((c) => [c.name, c]));
-      return keys.map((key, i) => {
-        const cm = this.metrics.get(containerNodeId(svc.id, key));
-        const c = listed.get(key);
-        return {
-          ...node,
-          // A failed deploy leaves the old containers running: the first node (it keeps the service id,
-          // deploys and alerts hang off it) keeps Dokploy's error.
-          status: c ? (i === 0 && node.status === 'error' ? 'error' : containerStatus(c, node.status)) : node.status,
-          id: i === 0 ? svc.id : containerNodeId(svc.id, key),
-          name: containerLabel(key, svc.appName ?? ''),
-          description: `${svc.name} · container ${key}`,
-          domain: i === 0 ? node.domain : undefined,
-          replicas: 1,
-          memLimitMb: cm?.memLimitMb || node.memLimitMb,
-          cpu: cm?.cpu ?? 0,
-          memMb: cm?.memMb ?? 0,
-          cpuHist: cm?.hist ?? [],
-          net: cm ? { rxBps: cm.rxBps, txBps: cm.txBps } : undefined,
-          containers: cm?.containers,
-        };
-      });
     });
 
     const servers = s.servers.map((sv) =>

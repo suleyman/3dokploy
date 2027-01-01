@@ -6,7 +6,7 @@ import { TRIGGER_LABEL } from '../theme';
 import { DeployPill } from './bits';
 import { CheckIcon, XIcon } from './icons';
 
-const TERMINAL_LINES = 2;
+const TERMINAL_LINES = 1;
 
 /** Selected service's latest deploy; otherwise the one building now, then queued, then the newest. */
 export function Pipeline() {

@@ -7,12 +7,12 @@ import { NEON } from '../theme';
 import { Label } from './Label';
 
 const SLAB = 0.03;
-const GLASS = '#122440';
-const FLOOR = '#070c17';
-const SPINE = '#0b1324';
-const TRIM = 0.045;
-/** Thin glowing line on the floor. */
-const LINE = 0.035;
+const GLASS = '#141418';
+const FLOOR = '#0b0b0e';
+const SPINE = '#121216';
+const TRIM = 0.035;
+/** Thin hairline border on the floor. */
+const LINE = 0.028;
 
 interface WallProps {
   /** centre, local to the building */
@@ -70,8 +70,9 @@ export const Building = memo(function Building({ b }: { b: BuildingLayout }) {
     const nodes = Object.values(services).filter((s) => s.projectId === b.projectId);
     const down = nodes.filter((s) => s.status === 'error').length;
     const deploying = nodes.filter((s) => s.status === 'deploying').length;
+    const inactive = nodes.filter((s) => s.status === 'idle').length;
     const envs = b.zones.map((z) => environments[z.environmentId]?.name).filter(Boolean);
-    return { nodes: nodes.length, down, deploying, envs };
+    return { nodes: nodes.length, down, deploying, inactive, envs };
   }, [services, environments, b]);
 
   const t = WALL.t;
@@ -148,29 +149,36 @@ export const Building = memo(function Building({ b }: { b: BuildingLayout }) {
       ))}
 
       {project && (
-        // A nameplate on the street in front of the building: never covers racks or neighbours.
-        <Label position={[cx, 0, b.z + b.d + 1.1]} zIndex={4} minZoom={13}>
-          <div
-            className={`building-label ${focused ? 'is-focused' : ''}`}
-            style={{ ['--tone' as string]: color }}
-            onClick={(e) => {
-              // The label lives inside R3F's event container: without this the click would also
-              // reach the canvas as a "missed" click and clear the selection again.
-              e.stopPropagation();
-              focusProject(b.projectId);
-            }}
-            onMouseEnter={() => hoverProject(b.projectId)}
-            onMouseLeave={() => useStore.getState().hoveredProjectId === b.projectId && hoverProject(null)}
-          >
-            <span className="building-name">{project.name}</span>
-            <span className="building-meta">
-              {meta.nodes} node{meta.nodes === 1 ? '' : 's'}
-              {meta.down > 0 && <b> · {meta.down} down</b>}
-              {meta.deploying > 0 && <em> · deploying</em>}
-              {meta.envs.length > 1 && <> · {meta.envs.length} envs</>}
-            </span>
-          </div>
-        </Label>
+        // Deterministic vertical leader stem + label anchored above the front edge so it never overlaps racks.
+        <group position={[cx, 0, b.z + b.d + 0.9]}>
+          <mesh position-y={0.28} raycast={noRaycast}>
+            <boxGeometry args={[0.02, 0.56, 0.02]} />
+            <meshBasicMaterial color={color} transparent opacity={0.55} />
+          </mesh>
+          <Label position={[0, 0.72, 0]} zIndex={4} minZoom={13}>
+            <div
+              className={`building-label ${focused ? 'is-focused' : ''}`}
+              style={{ ['--tone' as string]: color }}
+              onClick={(e) => {
+                // The label lives inside R3F's event container: without this the click would also
+                // reach the canvas as a "missed" click and clear the selection again.
+                e.stopPropagation();
+                focusProject(b.projectId);
+              }}
+              onMouseEnter={() => hoverProject(b.projectId)}
+              onMouseLeave={() => useStore.getState().hoveredProjectId === b.projectId && hoverProject(null)}
+            >
+              <span className="building-name">{project.name}</span>
+              <span className="building-meta">
+                {meta.nodes} node{meta.nodes === 1 ? '' : 's'}
+                {meta.down > 0 && <b> · {meta.down} down</b>}
+                {meta.inactive > 0 && <span className="meta-idle"> · {meta.inactive} idle</span>}
+                {meta.deploying > 0 && <em> · deploying</em>}
+                {meta.envs.length > 1 && <> · {meta.envs.length} envs</>}
+              </span>
+            </div>
+          </Label>
+        </group>
       )}
     </group>
   );

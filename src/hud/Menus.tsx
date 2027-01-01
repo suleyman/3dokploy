@@ -27,12 +27,13 @@ export function useMenuItems(): MenuItem[] {
   const seenAt = useStore((s) => s.seenEventsAt);
 
   return useMemo(() => {
-    const active = Object.values(deployments).filter(isActiveDeploy).length;
+    const allDeploys = Object.values(deployments);
+    const active = allDeploys.filter(isActiveDeploy).length;
     const open = Object.values(alerts).filter((a) => !a.resolvedAt).length;
     const unseen = events.filter((e) => e.at > seenAt).length;
     return [
-      { id: 'activity' as const, label: 'Activity', count: unseen, tone: unseen ? ('info' as const) : undefined },
-      { id: 'deploys' as const, label: 'Deploys', count: active, tone: active ? ('info' as const) : undefined },
+      { id: 'activity' as const, label: 'Activity', count: unseen || events.length, tone: unseen ? ('info' as const) : undefined },
+      { id: 'deploys' as const, label: 'Deploys', count: active || allDeploys.length, tone: active ? ('info' as const) : undefined },
       { id: 'alerts' as const, label: 'Alerts', count: open, tone: open ? ('crit' as const) : undefined },
       { id: 'services' as const, label: 'Nodes', count: Object.keys(services).length },
       { id: 'projects' as const, label: 'Projects', count: Object.keys(projects).length },

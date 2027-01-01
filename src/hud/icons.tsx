@@ -81,6 +81,13 @@ export const ShrinkIcon = (p: P) => (
   </svg>
 );
 
+export const FrameIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2-2v-2" />
+    <circle cx="12" cy="12" r="2" />
+  </svg>
+);
+
 export const SoundIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M11 5 6 9H2v6h4l5 4V5z" />

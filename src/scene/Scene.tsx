@@ -1,12 +1,11 @@
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { WALL, type BuildingLayout, type Layout } from '../layout';
 import { useStore } from '../store';
-import { ACCENT, BG, NEON } from '../theme';
+import { BG } from '../theme';
 import { Agents } from './Agents';
 import { DataFlow } from './DataFlow';
 import { DeployBeams, Pulses } from './Effects';
@@ -35,33 +34,33 @@ export function Scene() {
       shadows="percentage"
       flat
       orthographic
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       gl={{ antialias: false }}
       // Orthographic: a negative near plane keeps the floor in front of the camera visible when zoomed far out.
       camera={{ position: OFFSET.toArray(), zoom: 30, near: -1000, far: 2000 }}
       onPointerMissed={() => useStore.getState().clearSelection()}
     >
       <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, 70, 150]} />
-      <hemisphereLight args={['#6f8fd8', '#03060c', 0.85]} />
+      <fog attach="fog" args={[BG, 75, 160]} />
+      <hemisphereLight args={['#8b949e', '#090c10', 0.95]} />
       <directionalLight
         castShadow
-        color="#cfe0ff"
+        color="#e6edf3"
         position={[-14, 30, 18]}
-        intensity={1.5}
-        shadow-mapSize={[2048, 2048]}
+        intensity={1.35}
+        shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       >
         <orthographicCamera attach="shadow-camera" args={[-40, 40, 40, -40, 1, 120]} />
       </directionalLight>
-      <directionalLight color={NEON} position={[24, 10, -24]} intensity={0.5} />
+      <directionalLight color="#6e7681" position={[24, 10, -24]} intensity={0.4} />
 
-      {/* Local studio env (no network): gives the metal cabinets cyan/violet reflections. */}
+      {/* Local studio env (no network): subtle matte neutral reflections for steel racks. */}
       <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={2.2} color={NEON} position={[-10, 6, -8]} scale={[14, 2, 1]} />
-        <Lightformer form="rect" intensity={1.6} color={ACCENT} position={[10, 8, 8]} scale={[12, 2, 1]} />
-        <Lightformer form="ring" intensity={0.8} color="#ffffff" position={[0, 14, 0]} scale={6} />
+        <Lightformer form="rect" intensity={1.2} color="#e6edf3" position={[-10, 6, -8]} scale={[14, 2, 1]} />
+        <Lightformer form="rect" intensity={0.9} color="#8b949e" position={[10, 8, 8]} scale={[12, 2, 1]} />
+        <Lightformer form="ring" intensity={0.6} color="#ffffff" position={[0, 14, 0]} scale={6} />
       </Environment>
 
       <Ground />
@@ -97,12 +96,6 @@ export function Scene() {
         // left-drag rotate, right/middle-drag pan and touch pinch.
         mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN }}
       />
-
-      {/* Only emissive surfaces above ~1 (LEDs, trims, bands) cross the threshold and glow. */}
-      <EffectComposer multisampling={4}>
-        <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.9} luminanceSmoothing={0.15} radius={0.65} />
-        <Vignette offset={0.32} darkness={0.45} />
-      </EffectComposer>
     </Canvas>
   );
 }
@@ -120,7 +113,7 @@ function Ground() {
         <planeGeometry args={[1200, 1200]} />
         <meshBasicMaterial color={BG} toneMapped={false} depthWrite={false} />
       </mesh>
-      <InfiniteGrid cellSize={1.2} sectionSize={6} cellColor="#0c1a2e" sectionColor="#14406a" />
+      <InfiniteGrid cellSize={1.2} sectionSize={6} cellColor="#141417" sectionColor="#27272a" />
       <mesh rotation-x={-Math.PI / 2} position-y={0} receiveShadow>
         <planeGeometry args={[240, 240]} />
         <shadowMaterial transparent opacity={0.45} depthWrite={false} />
