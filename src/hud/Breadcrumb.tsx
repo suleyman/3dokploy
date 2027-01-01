@@ -40,7 +40,7 @@ export function Breadcrumb() {
           </button>
         </>
       )}
-      <span className="crumb-hint">{project ? 'Esc back · F frame · Space+drag pan' : 'Click a building · Space+drag pan · scroll/pinch zoom · R reset'}</span>
+      <span className="crumb-hint">{project ? 'Esc · F · Space+drag' : 'Esc · F · Space+drag · R'}</span>
     </nav>
   );
 }

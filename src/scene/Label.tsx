@@ -27,6 +27,7 @@ export function Label({ position = [0, 0, 0], anchor = 'center', zIndex = 1, min
   const group = useRef<THREE.Group>(null);
   const gl = useThree((s) => s.gl);
   const host = useRef<{ el: HTMLDivElement; root: Root } | null>(null);
+  const last = useRef<{ x: number; y: number; visible: boolean } | null>(null);
 
   useLayoutEffect(() => {
     const el = document.createElement('div');
@@ -51,8 +52,16 @@ export function Label({ position = [0, 0, 0], anchor = 'center', zIndex = 1, min
     group.current.getWorldPosition(v).project(camera);
     const x = Math.round((v.x * 0.5 + 0.5) * size.width);
     const y = Math.round((-v.y * 0.5 + 0.5) * size.height);
+    // Hide labels whose anchor leaves the safe canvas bounds so pills never clip half-offscreen.
+    const padX = 52;
+    const padY = 24;
+    const outOfBounds = x < padX || x > size.width - padX || y < padY || y > size.height - padY;
+    const visible = camera.zoom >= minZoom && !outOfBounds;
+    const prev = last.current;
+    if (prev && prev.x === x && prev.y === y && prev.visible === visible) return;
+    last.current = { x, y, visible };
     h.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    h.el.style.visibility = camera.zoom < minZoom ? 'hidden' : '';
+    h.el.style.visibility = visible ? '' : 'hidden';
   });
 
   return <group ref={group} position={position} />;

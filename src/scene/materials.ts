@@ -13,10 +13,10 @@ import { RACK, TANK } from '../layout';
 export const DIM_OPACITY = 0.18;
 
 export const LED_COLOR: Record<ServiceStatus, string> = {
-  running: '#2bff9a',
-  deploying: '#3da2ff',
-  error: '#ff2e55',
-  idle: '#3a4456',
+  running: '#22c55e',
+  deploying: '#3b82f6',
+  error: '#ef4444',
+  idle: '#f59e0b',
 };
 
 const STATUSES: ServiceStatus[] = ['running', 'deploying', 'error', 'idle'];
@@ -74,9 +74,9 @@ export const GEO = {
   ring: new THREE.RingGeometry(0.74, 0.84, 64),
 };
 
-export const CABINET = '#0b111c';
-export const CABINET_DOOR = '#111a29';
-export const TANK_BODY = '#121b2b';
+export const CABINET = '#111114';
+export const CABINET_DOOR = '#18181b';
+export const TANK_BODY = '#141418';
 
 const DARK = new THREE.Color(CABINET);
 const STEEL = new THREE.Color(TANK_BODY);

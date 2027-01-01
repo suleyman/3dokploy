@@ -1,24 +1,26 @@
 import { useStore } from '../store';
 import { fullscreenSupported, toggleFullscreen, useFullscreen } from './fullscreen';
-import { ExpandIcon, FlameIcon, MinusIcon, MuteIcon, PlusIcon, ResetIcon, ShrinkIcon, SoundIcon } from './icons';
+import { ExpandIcon, FrameIcon, MinusIcon, PlusIcon, ResetIcon, ShrinkIcon } from './icons';
 
 export function MapControls() {
-  const heatmap = useStore((s) => s.heatmap);
-  const muted = useStore((s) => s.muted);
-  const fullscreen = useFullscreen();
   const cmd = useStore((s) => s.cameraCommand);
+  const frame = useStore((s) => s.frame);
+  const fullscreen = useFullscreen();
 
   return (
-    <nav className="rail" aria-label="Map controls">
-      <div className="rail-group panel">
-        <button type="button" className="icon-btn" onClick={() => cmd('zoomIn')} aria-label="Zoom in" title="Zoom in">
-          <PlusIcon />
+    <nav className="rail" aria-label="Camera controls">
+      <div className="btn-group">
+        <button type="button" className="icon-btn" onClick={() => cmd('zoomIn')} aria-label="Zoom in" title="Zoom in (+)">
+          <PlusIcon width={14} height={14} />
         </button>
-        <button type="button" className="icon-btn" onClick={() => cmd('zoomOut')} aria-label="Zoom out" title="Zoom out">
-          <MinusIcon />
+        <button type="button" className="icon-btn" onClick={() => cmd('zoomOut')} aria-label="Zoom out" title="Zoom out (-)">
+          <MinusIcon width={14} height={14} />
         </button>
-        <button type="button" className="icon-btn" onClick={() => cmd('reset')} aria-label="Reset view" title="Reset view">
-          <ResetIcon />
+        <button type="button" className="icon-btn" onClick={() => cmd('reset')} aria-label="Reset view" title="Reset view (R)">
+          <ResetIcon width={14} height={14} />
+        </button>
+        <button type="button" className="icon-btn" onClick={frame} aria-label="Fit frame" title="Fit frame (F)">
+          <FrameIcon width={14} height={14} />
         </button>
         {fullscreenSupported() && (
           <button
@@ -29,41 +31,10 @@ export function MapControls() {
             aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             title={fullscreen ? 'Exit fullscreen (Shift+F)' : 'Fullscreen (Shift+F)'}
           >
-            {fullscreen ? <ShrinkIcon /> : <ExpandIcon />}
+            {fullscreen ? <ShrinkIcon width={14} height={14} /> : <ExpandIcon width={14} height={14} />}
           </button>
         )}
       </div>
-      <div className="rail-group panel">
-        <button
-          type="button"
-          className={`icon-btn ${heatmap ? 'is-on' : ''}`}
-          onClick={() => useStore.getState().toggleHeatmap()}
-          aria-pressed={heatmap}
-          aria-label="CPU heatmap"
-          title="CPU heatmap"
-        >
-          <FlameIcon />
-        </button>
-      </div>
-      <div className="rail-group panel">
-        <button
-          type="button"
-          className={`icon-btn ${muted ? '' : 'is-on'}`}
-          onClick={() => useStore.getState().toggleMute()}
-          aria-pressed={!muted}
-          aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-          title={muted ? 'Sound off (M)' : 'Sound on (M)'}
-        >
-          {muted ? <MuteIcon /> : <SoundIcon />}
-        </button>
-      </div>
-      {heatmap && (
-        <div className="heat-legend panel" aria-hidden>
-          <span>100%</span>
-          <i />
-          <span>0%</span>
-        </div>
-      )}
     </nav>
   );
 }

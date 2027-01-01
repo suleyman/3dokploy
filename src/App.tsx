@@ -1,17 +1,16 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { DokploySource } from './data/source';
 import { ago } from './format';
-import { Breadcrumb } from './hud/Breadcrumb';
 import { Inspector } from './hud/Inspector';
 import { Kpis } from './hud/Kpis';
 import { MapControls } from './hud/MapControls';
-import { Pipeline } from './hud/Pipeline';
 import { ProjectPanel } from './hud/ProjectPanel';
 import { Toasts } from './hud/Toasts';
 import { TopBar } from './hud/TopBar';
-import { Scene } from './scene/Scene';
 import { bindSounds } from './sound';
 import { useStore } from './store';
+
+const Scene = lazy(() => import('./scene/Scene').then((m) => ({ default: m.Scene })));
 
 export function App() {
   const ready = useStore((s) => s.ready);
@@ -20,25 +19,41 @@ export function App() {
   useEffect(() => bindSounds(), []);
 
   return (
-    <div className="app">
-      <Scene />
-      <div className="hud">
-        <TopBar />
-        {ready ? (
-          <>
-            <Kpis />
-            <Breadcrumb />
-            <MapControls />
+    <div className="app-shell">
+      <TopBar />
+      {ready ? (
+        <>
+          <Kpis />
+          <div className="workspace">
+            <main className="viewport">
+              <div className="viewport-bar">
+                <span className="viewport-hint truncate">Esc back · F frame · Space+drag pan</span>
+              </div>
+              <div className="viewport-canvas">
+                <Suspense fallback={null}>
+                  <Scene />
+                </Suspense>
+                <MapControls />
+                <Toasts />
+                <SyncBanner />
+              </div>
+            </main>
             <Inspector />
             <ProjectPanel />
-            <Pipeline />
-            <Toasts />
-            <SyncBanner />
-          </>
-        ) : (
-          <Boot />
-        )}
-      </div>
+          </div>
+        </>
+      ) : (
+        <div className="workspace">
+          <main className="viewport">
+            <div className="viewport-canvas">
+              <Suspense fallback={null}>
+                <Scene />
+              </Suspense>
+              <Boot />
+            </div>
+          </main>
+        </div>
+      )}
     </div>
   );
 }

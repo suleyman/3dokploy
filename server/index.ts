@@ -14,6 +14,7 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { basicAuth } from 'hono/basic-auth';
+import { compress } from 'hono/compress';
 import { forward, loadTarget } from './dokploy.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -46,6 +47,7 @@ const CSP = [
 
 const app = new Hono();
 
+app.use('*', compress());
 app.get('/healthz', (c) => c.json({ ok: true }));
 
 if (AUTH) app.use('*', basicAuth({ username: AUTH[1], password: AUTH[2], realm: '3Dokploy' }));
@@ -61,6 +63,10 @@ app.get('/api/:procedure', forward(target));
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
 if (existsSync(STATIC_DIR)) {
+  app.use('/assets/*', async (c, next) => {
+    await next();
+    c.header('cache-control', 'public, max-age=31536000, immutable');
+  });
   app.use('/*', serveStatic({ root: STATIC_DIR }));
   app.get('*', serveStatic({ path: `${STATIC_DIR}/index.html` })); // single page app
 }

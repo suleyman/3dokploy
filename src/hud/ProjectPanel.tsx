@@ -49,7 +49,7 @@ export function ProjectPanel() {
   const { select, back } = useStore.getState();
 
   return (
-    <aside className="inspector project-panel panel" aria-label={`${project.name} project`} style={{ ['--tone' as string]: project.color }}>
+    <aside className="inspector project-panel" aria-label={`${project.name} project`} style={{ ['--tone' as string]: project.color }}>
       <header className="insp-head">
         <div className="insp-title">
           <span className="kind-badge" style={{ ['--kind' as string]: project.color }}>
@@ -62,7 +62,7 @@ export function ProjectPanel() {
           </p>
         </div>
         <button type="button" className="icon-btn ghost" onClick={back} aria-label="Back to overview">
-          <CloseIcon />
+          <CloseIcon width={14} height={14} />
         </button>
       </header>
 
